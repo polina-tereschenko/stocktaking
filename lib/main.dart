@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 void main() {
   runApp(const MaterialApp(home: NavigationExample()));
@@ -7,8 +9,13 @@ void main() {
 class Place {
   final String name;
   final String description;
+  final String? imagePath;
 
-  Place({required this.name, required this.description});
+  Place({
+    required this.name,
+    required this.description,
+    this.imagePath,
+  });
 }
 
 class NavigationExample extends StatefulWidget {
@@ -20,6 +27,8 @@ class NavigationExample extends StatefulWidget {
 
 class _NavigationExampleState extends State<NavigationExample> {
   int currentPageIndex = 0;
+  XFile? _selectedImage;
+  final ImagePicker _picker = ImagePicker();
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
@@ -40,13 +49,40 @@ class _NavigationExampleState extends State<NavigationExample> {
     final newPlace = Place(
       name: _nameController.text.trim(),
       description: _descriptionController.text.trim(),
+      imagePath: _selectedImage?.path,
     );
+
     setState(() {
       _places.add(newPlace);
       _showForm = false;
+      _selectedImage = null;
     });
+
     _nameController.clear();
     _descriptionController.clear();
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Place successfully added!')));
+  }
+
+  Future<void> _pickImage(ImageSource source) async {
+    try {
+      final XFile? pickedFile = await _picker.pickImage(
+        source: source,
+        maxWidth: 1080,
+        imageQuality: 85,
+      );
+      if (pickedFile == null || !mounted) {
+        return;
+      }
+      setState(() {
+        _selectedImage = pickedFile;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Помилка вибору фото: $e')));
+    }
   }
 
   // HOME
@@ -98,6 +134,22 @@ class _NavigationExampleState extends State<NavigationExample> {
                       ),
                       maxLines: 3,
                     ),
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        TextButton.icon(
+                          onPressed: () => _pickImage(ImageSource.gallery),
+                          icon: const Icon(Icons.photo_library),
+                          label: const Text('Gallery'),
+                        ),
+                        TextButton.icon(
+                          onPressed: () => _pickImage(ImageSource.camera),
+                          icon: const Icon(Icons.camera_alt),
+                          label: const Text('Camera'),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 16),
                     SizedBox(
                       width: double.infinity,
@@ -121,7 +173,17 @@ class _NavigationExampleState extends State<NavigationExample> {
         ..._places.map((place) {
           return Card(
             child: ListTile(
-              leading: const Icon(Icons.location_on),
+              leading: place.imagePath != null
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Image.file(
+                        File(place.imagePath!),
+                        width: 55,
+                        height: 55,
+                        fit: BoxFit.cover,
+                      ),
+                    )
+                  : const Icon(Icons.location_on, size: 40),
               title: Text(place.name),
               subtitle: Text(place.description),
               trailing: const Icon(Icons.chevron_right),
@@ -158,7 +220,6 @@ class _NavigationExampleState extends State<NavigationExample> {
               child: Icon(_showForm ? Icons.close : Icons.add),
             )
           : null,
-
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       bottomNavigationBar: NavigationBar(
         selectedIndex: currentPageIndex,
@@ -189,17 +250,42 @@ class PlaceDetailsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(place.name)),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (place.imagePath != null)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.file(
+                  File(place.imagePath!),
+                  width: double.infinity,
+                  height: 220,
+                  fit: BoxFit.cover,
+                ),
+              )
+            else
+              Container(
+                width: double.infinity,
+                height: 180,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade200,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.location_on,
+                  size: 60,
+                  color: Colors.grey,
+                ),
+              ),
+            const SizedBox(height: 20),
             Text(
               place.name,
               style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
-            Text(place.description),
+            Text(place.description, style: const TextStyle(fontSize: 16)),
           ],
         ),
       ),
