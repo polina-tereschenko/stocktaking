@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
-void main() => runApp(const NavigationBarApp());
+void main() {
+  runApp(const MaterialApp(home: NavigationExample()));
+}
 
-class NavigationBarApp extends StatelessWidget {
-  const NavigationBarApp({super.key});
+class Place {
+  final String name;
+  final String description;
 
-  @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(home: NavigationExample());
-  }
+  Place({required this.name, required this.description});
 }
 
 class NavigationExample extends StatefulWidget {
@@ -20,100 +20,188 @@ class NavigationExample extends StatefulWidget {
 
 class _NavigationExampleState extends State<NavigationExample> {
   int currentPageIndex = 0;
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _descriptionController = TextEditingController();
+  final List<Place> _places = [];
+  bool _showForm = false;
 
-  void showCreateMenu() {
-    showModalBottomSheet(
-      context: context,
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _descriptionController.dispose();
+    super.dispose();
+  }
 
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+  void _savePlace() {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+    final newPlace = Place(
+      name: _nameController.text.trim(),
+      description: _descriptionController.text.trim(),
+    );
+    setState(() {
+      _places.add(newPlace);
+      _showForm = false;
+    });
+    _nameController.clear();
+    _descriptionController.clear();
+  }
 
-      builder: (BuildContext modalContext) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  'What would you like to add?',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+  // HOME
+  Widget _buildHomePage() {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+      children: [
+        const Text(
+          'My places',
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 16),
+        if (_showForm)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Add new place',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _nameController,
+                      decoration: const InputDecoration(
+                        labelText: 'Place name',
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Enter place name';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _descriptionController,
+                      decoration: const InputDecoration(
+                        labelText: 'Description',
+                        border: OutlineInputBorder(),
+                      ),
+                      maxLines: 3,
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: _savePlace,
+                        child: const Text('Save place'),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 15),
-
-                ListTile(
-                  leading: const Icon(Icons.photo_library),
-                  title: const Text('Add place'),
-                ),
-
-                ListTile(
-                  leading: const Icon(Icons.camera_alt),
-                  title: const Text('Add place on map'),
-                ),
-              ],
+              ),
             ),
           ),
-        );
-      },
+        if (_places.isEmpty && !_showForm)
+          const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Text('No places yet. Press + to add one!'),
+            ),
+          ),
+        ..._places.map((place) {
+          return Card(
+            child: ListTile(
+              leading: const Icon(Icons.location_on),
+              title: Text(place.name),
+              subtitle: Text(place.description),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => PlaceDetailsPage(place: place),
+                  ),
+                );
+              },
+            ),
+          );
+        }),
+      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-
     return Scaffold(
-      body: <Widget>[
-        /// Home page
-        Card(
-          shadowColor: Colors.transparent,
-          margin: const .all(8.0),
-          child: SizedBox.expand(
-            child: Center(
-              child: Text('Home page', style: theme.textTheme.titleLarge),
-            ),
-          ),
-        ),
-
-        // PROFILE
-        const Center(child: Text('Profile page')),
-
-        // SETTINGS
-        const Center(child: Text('Settings page')),
-      ][currentPageIndex],
-
+      body: currentPageIndex == 0
+          ? _buildHomePage()
+          : currentPageIndex == 1
+          ? const Center(child: Text('Profile'))
+          : const Center(child: Text('Settings')),
       floatingActionButton: currentPageIndex == 0
           ? FloatingActionButton(
-              onPressed: showCreateMenu,
-              child: const Icon(Icons.add),
+              onPressed: () {
+                setState(() {
+                  _showForm = !_showForm;
+                });
+              },
+              child: Icon(_showForm ? Icons.close : Icons.add),
             )
           : null,
 
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-
       bottomNavigationBar: NavigationBar(
         selectedIndex: currentPageIndex,
-
         onDestinationSelected: (int index) {
           setState(() {
             currentPageIndex = index;
           });
         },
-
-        indicatorColor: const Color.fromARGB(255, 168, 168, 168),
-
-        destinations: const <Widget>[
+        destinations: const [
           NavigationDestination(
-            selectedIcon: Icon(Icons.home),
             icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
             label: 'Home',
           ),
-
           NavigationDestination(icon: Icon(Icons.person), label: 'Profile'),
           NavigationDestination(icon: Icon(Icons.settings), label: 'Settings'),
         ],
+      ),
+    );
+  }
+}
+
+class PlaceDetailsPage extends StatelessWidget {
+  final Place place;
+  const PlaceDetailsPage({super.key, required this.place});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(place.name)),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              place.name,
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 16),
+            Text(place.description),
+          ],
+        ),
       ),
     );
   }
