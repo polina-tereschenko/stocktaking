@@ -21,22 +21,61 @@ class NavigationExample extends StatefulWidget {
 class _NavigationExampleState extends State<NavigationExample> {
   int currentPageIndex = 0;
 
+  void showCreateMenu() {
+    showModalBottomSheet(
+      context: context,
+
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+
+      builder: (BuildContext modalContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'What would you like to add?',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 15),
+
+                ListTile(
+                  leading: const Icon(Icons.photo_library),
+                  title: const Text('Add place'),
+                ),
+
+                ListTile(
+                  leading: const Icon(Icons.camera_alt),
+                  title: const Text('Add place on map'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
 
     return Scaffold(
-        body: <Widget>[
-          /// Home page
-          Card(
-            shadowColor: Colors.transparent,
-            margin: const .all(8.0),
-            child: SizedBox.expand(
-              child: Center(
-                child: Text('Home page', style: theme.textTheme.titleLarge),
-              ),
+      body: <Widget>[
+        /// Home page
+        Card(
+          shadowColor: Colors.transparent,
+          margin: const .all(8.0),
+          child: SizedBox.expand(
+            child: Center(
+              child: Text('Home page', style: theme.textTheme.titleLarge),
             ),
           ),
+        ),
 
         // PROFILE
         const Center(child: Text('Profile page')),
@@ -47,9 +86,7 @@ class _NavigationExampleState extends State<NavigationExample> {
 
       floatingActionButton: currentPageIndex == 0
           ? FloatingActionButton(
-              onPressed: () {
-                print('Create something!');
-              },
+              onPressed: showCreateMenu,
               child: const Icon(Icons.add),
             )
           : null,
@@ -65,7 +102,7 @@ class _NavigationExampleState extends State<NavigationExample> {
           });
         },
 
-        indicatorColor: Colors.amber,
+        indicatorColor: const Color.fromARGB(255, 168, 168, 168),
 
         destinations: const <Widget>[
           NavigationDestination(
